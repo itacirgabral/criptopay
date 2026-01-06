@@ -1,0 +1,92 @@
+# GoReleaser configuration
+# Documentation: https://goreleaser.com
+
+version: 2
+
+# Gitea configuration
+gitea_urls:
+  api: https://gitea.pagway.com.br/api/v1/
+  download: https://gitea.pagway.com.br
+
+before:
+  hooks:
+    - go mod tidy
+    - go test ./...
+
+builds:
+  - id: criptopay
+    binary: criptopay
+    main: ./cmd/criptopay
+    env:
+      - CGO_ENABLED=0
+    goos:
+      - linux
+      - darwin
+      - windows
+    goarch:
+      - amd64
+      - arm64
+      - "386"
+    ldflags:
+      - -s -w
+      - -X main.version={{.Version}}
+      - -X main.commit={{.Commit}}
+      - -X main.date={{.Date}}
+
+archives:
+  - id: criptopay
+    name_template: >-
+      {{ .ProjectName }}_
+      {{- title .Os }}_
+      {{- if eq .Arch "amd64" }}x86_64
+      {{- else if eq .Arch "386" }}i386
+      {{- else }}{{ .Arch }}{{ end }}
+      {{- if .Arm }}v{{ .Arm }}{{ end }}
+    formats:
+      - tar.gz
+      - zip
+    files:
+      - README.md
+      - LICENSE*
+
+nfpms:
+  - id: criptopay
+    package_name: criptopay
+    file_name_template: >-
+      {{ .ProjectName }}_
+      {{- .Version }}_
+      {{- if eq .Arch "amd64" }}x86_64
+      {{- else if eq .Arch "386" }}i386
+      {{- else }}{{ .Arch }}{{ end }}
+    vendor: itacirgabral
+    homepage: https://github.com/itacirgabral/criptopay
+    maintainer: itacirgabral
+    description: |-
+      Biblioteca Go para funções criptográficas necessárias para comunicação
+      com a Entrepay como subadquirente.
+    license: MIT
+    formats:
+      - deb
+      - rpm
+      - apk
+    bindir: /usr/bin
+    contents:
+      - src: README.md
+        dst: /usr/share/doc/criptopay/README.md
+    scripts:
+      postinstall: "scripts/postinstall.sh"
+
+checksum:
+  name_template: 'checksums.txt'
+
+snapshot:
+  version_template: "{{ incpatch .Version }}-next"
+
+changelog:
+  sort: asc
+  filters:
+    exclude:
+      - '^docs:'
+      - '^test:'
+      - '^chore:'
+      - '^ci:'

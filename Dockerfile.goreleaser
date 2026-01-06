@@ -1,0 +1,8 @@
+FROM goreleaser/goreleaser:latest AS builder
+WORKDIR /app
+COPY . .
+RUN goreleaser release --snapshot --clean --skip=publish
+
+FROM alpine:latest
+COPY --from=builder /app/dist /dist
+CMD ["/bin/sh"]
